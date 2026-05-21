@@ -1,0 +1,32 @@
+project_name: ecommerce-rec-2
+random_state: 42
+data:
+  yandex_disk_url: https://disk.yandex.ru/d/XPthmNk_pqEDaQ
+  raw_dir: data/raw
+  events: data/raw/events.csv
+  item_properties: data/raw/item_properties.csv
+  category_tree: data/raw/category_tree.csv
+training:
+  validation_days: 14
+  max_eval_users: 5000
+  target_events:
+    - addtocart
+    - transaction
+  event_weights:
+    view: 1.0
+    addtocart: 5.0
+    transaction: 8.0
+model:
+  type: hybrid_item_cooccurrence
+  alpha: 0.75
+  popularity_weight: 0.15
+  category_weight: 0.10
+  k_similar: 50
+  max_history_per_user: 30
+serving:
+  model_path: models/model.bin
+  host: 0.0.0.0
+  port: 8000
+mlflow:
+  tracking_uri: http://127.0.0.1:5000
+  experiment_name: ecommerce-recommendations

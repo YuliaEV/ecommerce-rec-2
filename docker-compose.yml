@@ -1,0 +1,51 @@
+services:
+  api:
+    build: .
+    container_name: ecommerce-rec-api
+    environment:
+      - MODEL_PATH=/app/models/model.bin
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models
+    depends_on:
+      - prometheus
+
+  mlflow:
+    image: python:3.11-slim
+    container_name: ecommerce-rec-mlflow
+    working_dir: /app
+    command: >
+      bash -lc "pip install --no-cache-dir mlflow==2.14.3 &&
+      mkdir -p mlruns mlartifacts &&
+      mlflow server --backend-store-uri sqlite:///mlruns/mlflow.db
+      --default-artifact-root /app/mlartifacts --host 0.0.0.0 --port 5000"
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/app/mlruns
+      - ./mlartifacts:/app/mlartifacts
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: ecommerce-rec-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  airflow:
+    image: apache/airflow:2.9.3-python3.11
+    container_name: ecommerce-rec-airflow
+    restart: unless-stopped
+    environment:
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - PYTHONPATH=/opt/airflow/project/src
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./:/opt/airflow/project
+      - ./dags:/opt/airflow/dags
+      - ./logs:/opt/airflow/logs
+    command: >
+      bash -lc "pip install --no-cache-dir -r /opt/airflow/project/requirements.txt && airflow standalone"
